@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Tracker</title>
+    <style>
+        html {
+            color: #222;
+            font-family: sans-serif;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            text-transform: uppercase;
+            #border-bottom: 1px solid #AAA;
+            padding: 5px 0;
+            margin: 10px auto;
+        }
+        .flex {
+            display: flex;
+            padding: 5px;
+        }
+        .flex.col {
+            flex-direction: column;
+        }
+        .flex.row {
+            flex-direction: row;
+        }
+        .flex.w1 {
+            flex-grow: 1;
+        }
+        .card {
+            border: #AAA 1px solid;
+            border-radius: 5px;
+            padding: 5px;
+            margin: 5px 0;
+        }
+        .card.followed {
+            background: #222;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <h1>Order tracker (user)</h1>
+    </div>
+    <div class="flex row">
+        <div class="flex col w1">
+            <h2>Preparing</h2>
+            <div id="stage0"></div>
+        </div>
+        <div class="flex col w1">
+            <h2>Ready</h2>
+            <div id="stage1"></div>
+        </div>
+    </div>
+    <script>
+        const restaurant = window.location.pathname.split("/")[1];
+        let ws = null;
+        let stage0 = document.getElementById("stage0");
+        let stage1 = document.getElementById("stage1");
+        let stages = {
+            "Preparing": stage0,
+            "Ready": stage1,
+        }
+        let orders = {};
+        document.addEventListener("DOMContentLoaded", initState);
+        async function initState() {
+            let res = await fetch(`/${restaurant}/state`);
+            if (!res.ok) return;
+            orders = {};
+            stage0.innerHTML = "";
+            stage1.innerHTML = "";
+            let json = await res.json();
+            for (order of json) {
+                console.log(order);
+                handleOrder(order.id, order.status);
+            }
+            ws = new WebSocket(`/${restaurant}/ws`);
+            ws.addEventListener("open", function() {
+                console.log("connected");
+            });
+            ws.addEventListener("message", function(event) {
+                let command = JSON.parse(event.data);
+                console.log(command);
+                handleOrder(command.id, command.status);
+            });
+            ws.addEventListener("close", function() {
+                console.log("disconnected");
+            });
+        }
+        function handleOrder(id, status) {
+            if (status == "Delete" || status == "Taken") {
+                if (id in orders) {
+                    let card = orders[id].card;
+                    card.parentElement.removeChild(card);
+                    delete orders[id];
+                }
+            } else if (status == "Preparing" || status == "Ready") {
+                if (id in orders) {
+                    orders[id].status = status;
+                } else {
+                    orders[id] = {
+                        status,
+                        card: createCard(id),
+                    }
+                }
+                let order = orders[id];
+                if (status == "Ready" && order.card.classList.contains("followed")) {
+                    new Notification("Your order is ready!");
+                }
+                stages[status].appendChild(order.card);
+            }
+        }
+        function followOrder(id) {
+            for (let [id, order] of Object.entries(orders)) {
+                order.card.classList.remove("followed");
+            }
+            orders[id].card.classList.add("followed");
+        }
+        function createCard(id) {
+            let card = document.createElement("div");
+            card.classList.add("card");
+            card.onclick = () => followOrder(id)
+            let time = new Date().toLocaleTimeString();
+            card.innerHTML = `
+                <h3>${id}</h3>
+                <div>${time}</div>
+            `;
+            return card;
+        }
+    </script>
+</body>
+</html>
