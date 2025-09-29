@@ -5,18 +5,24 @@
     <title>Order Tracker</title>
     <style>
         html {
-            color: #222;
-            font-family: sans-serif;
+            color: #333;
+            font-family: system-ui, sans-serif;
+            background: #f9f9f9;
         }
-        h1, h2, h3, h4, h5, h6 {
-            text-transform: uppercase;
-            #border-bottom: 1px solid #AAA;
-            padding: 5px 0;
-            margin: 10px auto;
+        body {
+            margin: 0;
+            padding: 20px;
         }
+        .center {
+            text-align: center;
+        }
+        .underline {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+
         .flex {
             display: flex;
-            padding: 5px;
         }
         .flex.col {
             flex-direction: column;
@@ -24,30 +30,72 @@
         .flex.row {
             flex-direction: row;
         }
-        .flex.w1 {
-            flex-grow: 1;
+        .flex.gap {
+            gap: 20px;
         }
+        .flex.w1 {
+            flex: 1;
+        }
+
+        .stage {
+            margin: 10px;
+        }
+
+        button {
+            display: block;
+            margin: 0 auto 20px;
+            font-size: 1em;
+            border: none;
+        }
+
+        .button {
+            cursor: pointer;
+            user-select: none;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .button.highlight {
+            background: #4caf50;
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 3px 10px rgba(76, 175, 80, 0.4);
+        }
+
         .card {
-            border: #AAA 1px solid;
-            border-radius: 5px;
-            padding: 5px;
-            margin: 5px 0;
+            margin: 8px 0;
+            background: #fff;
+        }
+        .card .title {
+            margin: 0;
+        }
+        .card .text {
+            color: #777;
+        }
+        .card.highlight .text {
+            color: #fff;
         }
     </style>
 </head>
 <body>
     <div>
-        <h1>Order tracker (Staff)</h1>
-        <button onclick="createOrder()">new</button>
+        <h1 class="center">Order Tracker (Staff)</h1>
+        <button onclick="createOrder()" class="button highlight">New Order</button>
     </div>
-    <div class="flex row">
+    <div class="flex row gap">
         <div class="flex col w1">
-            <h2>Preparing</h2>
-            <div id="stage0"></div>
+            <h2 class="underline">Preparing</h2>
+            <div id="stage0" class="stage"></div>
         </div>
         <div class="flex col w1">
-            <h2>Ready</h2>
-            <div id="stage1"></div>
+            <h2 class="underline">Ready</h2>
+            <div id="stage1" class="stage"></div>
         </div>
     </div>
     <script>
@@ -119,12 +167,15 @@
         }
         function createCard(id) {
             let card = document.createElement("div");
-            card.classList.add("card");
+            card.classList.add("card", "button");
             card.onclick = () => advanceOrder(id)
-            let time = new Date().toLocaleTimeString();
+            let time = new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+            });
             card.innerHTML = `
-                <h3>${id}</h3>
-                <div>${time}</div>
+                <h3 class="title">Order #${id}</h3>
+                <div class="text">Placed at ${time}</div>
             `;
             return card;
         }
